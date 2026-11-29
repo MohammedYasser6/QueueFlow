@@ -33,7 +33,8 @@ function toTicket(row: Record<string, any>): Ticket {
 }
 
 export class PostgresTicketRepository implements TicketRepository {
-  constructor(private readonly pool: pg.Pool) {}
+  // protected: the QA-only variants (naiveTicketRepository, inlineEmailTicketRepository) reuse it.
+  constructor(protected readonly pool: pg.Pool) {}
 
   async findActiveTicketForStudent(studentId: number): Promise<Ticket | null> {
     const result = await this.pool.query(

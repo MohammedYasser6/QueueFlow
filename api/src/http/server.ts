@@ -15,6 +15,13 @@ import { registerAuthRoutes } from './routes/authRoutes';
 import { registerCounterRoutes } from './routes/counterRoutes';
 import { registerTicketRoutes } from './routes/ticketRoutes';
 
+// Which tactics are switched on. Always on/outbox in normal use; the QA scripts read it from
+// /health to be sure they are testing the mode they think they are testing.
+export interface RunMode {
+  queueSafety: 'on' | 'off';
+  emailMode: 'outbox' | 'inline';
+}
+
 export interface ServerDependencies {
   isDatabaseReachable: () => Promise<boolean>;
   auth: AuthService;
@@ -22,7 +29,10 @@ export interface ServerDependencies {
   counters: CounterService;
   cookieSecure: boolean;
   logger?: boolean;
+  runMode?: RunMode;
 }
+
+const NORMAL_MODE: RunMode = { queueSafety: 'on', emailMode: 'outbox' };
 
 const PUBLIC_FOLDER = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../public');
 
@@ -37,10 +47,11 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
   // [QA-04] Why: Docker uses this health check to see when the API is usable again after a restart.
   server.get('/health', async (_request, reply) => {
     const databaseOk = await deps.isDatabaseReachable();
+    const mode = deps.runMode ?? NORMAL_MODE;
     if (!databaseOk) {
-      return reply.code(503).send({ status: 'DOWN', database: 'unreachable' });
+      return reply.code(503).send({ status: 'DOWN', database: 'unreachable', mode });
     }
-    return { status: 'UP', database: 'ok' };
+    return { status: 'UP', database: 'ok', mode };
   });
 
   server.get('/', async (_request, reply) => reply.redirect('/login.html'));

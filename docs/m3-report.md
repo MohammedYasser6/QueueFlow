@@ -10,6 +10,26 @@ _Draft. The full report (QA results, mapping table, ADRs, test instructions) is 
 | FR-02 `GET /api/queue` | Left out of the prototype. | Not one of the six core use cases. The QA-01 load test uses `GET /api/tickets/me` as its read request instead. |
 | `GET /api/counters/me` | Added (not in the design's API table). Read-only: the employee's counter, its current ticket and the waiting count. | The employee page needs this to show what to do next. It changes no state. |
 
+## QA-02 Reliability and data consistency (draft)
+
+Measured 2026-11-30 with `npm run qa:02` (1,000 rounds per part, real API over HTTP). The same script
+was run with the tactics switched off to show that the tactics are what make it pass.
+
+| Metric (target) | Normal | `--unsafe` (naive code, indexes kept) | `--unsafe --no-indexes` |
+|---|---|---|---|
+| Double assignments in 1,000 paired call-next (0) | **0** | 923 | 933 |
+| Paired calls not giving 2 distinct tickets (0) | **0** | 923 | 933 |
+| Duplicate active tickets in 1,000 repeated joins (0) | **0** | 0 (index refused them) | 724 |
+| Join bursts answered with different ticket ids (0 of 100) | **0** | 0 | 92 |
+| Invalid committed transitions in 1,000 cancel/call races (0) | **0** | 606 | 570 |
+| Server errors (5xx) of 5,000 requests (0) | **0** | 422 (refused joins) | 0 |
+| p95 call-next / join / cancel | 28.7 / 43.7 / 27.3 ms | 32.0 / 63.8 / 26.6 ms | 33.1 / 53.6 / 26.8 ms |
+| Overall | **PASS** | FAIL | FAIL |
+
+Race mix in the normal run: the cancel won 658 races and the call-next 342, so both orders were exercised.
+Files: `qa/results/qa02-2026-11-29T23-31-38.md`, `qa02-unsafe-2026-11-29T23-34-02.md`,
+`qa02-unsafe-no-indexes-2026-11-29T23-36-38.md` (plus raw CSVs per round).
+
 ## QA-04 Availability and recoverability (draft)
 
 ### Retry schedule: why it was changed (ADR-009)
@@ -32,6 +52,37 @@ Observed on 2026-11-30 (Docker 29.6.1): after `docker kill queueflow-worker-1` t
 container (`docker exec <container> kill -9 <node pid>`) behaves like a real crash: the container exited and
 Docker restarted it after 963 ms. The QA-04 crash test therefore simulates the crash from inside the container.
 
-### Measured result
+### Measured results (2026-11-30, laptop, Docker Desktop, `docker compose up` stack)
 
-_To be filled in by `npm run qa:04` in step 6. Only measured numbers will be reported here._
+**Part A: 5-minute email outage, 100 scripted queue actions** (`npm run qa:04`, file `qa/results/qa04-2026-11-29T23-47-03.md`)
+
+| Metric | Target | Measured | Result |
+|---|---|---|---|
+| Queue actions failed during the outage | 0 of 100 | 0 of 100 | PASS |
+| p95 latency of queue actions during the outage | - | 34.1 ms | info |
+| Acknowledged calls without an alert row (lost alerts) | 0 | 0 | PASS |
+| Eligible alerts sent after recovery | all | 2 of 2 | PASS |
+| Slowest eligible alert, recovery -> sent | <= 60 s | 4.9 s (other: 0.8 s) | PASS |
+| Stale alerts sent | 0 | 0 (18 suppressed) | PASS |
+
+Limitation: with 2 counters, at most 2 alerts can still be eligible (ticket CALLED) at the moment of recovery.
+
+**Without the tactic** (`npm run qa:04 -- --unsafe --part A --minutes 1`: email sent inside call-next, the
+alternative rejected in ADR-003): **56 of 100** actions failed. All 20 call-next returned 500, and the 36
+start/complete actions that depended on them could not run. The outbox is what keeps the queue working.
+
+**Part B: API crash right after an acknowledged call-next** (SIGKILL of the Node process inside the container)
+
+| Run | Gap between crashes | Recovery times (ms) | Slowest | Lost changes | Result |
+|---|---|---|---|---|---|
+| Isolated crashes (`--part B`, file `qa04-partB-2026-11-29T23-53-51.md`) | 15 s | 2212, 1975, 2219, 2559, 2094, 2084, 2161, 2178, 2162, 2166 | **2.6 s** | 0 of 10 | PASS |
+| Crash loop (first run, file `qa04-2026-11-29T23-47-03.md`) | 0 s (back to back) | 2077, 2037, 2061, 2700, 3406, 5010, 8147, 14552, 27355, 53195 | **53.2 s** | 0 of 10 | PASS (barely) |
+
+In both runs Docker restarted the container 10 times for 10 crashes, every acknowledged call-next was still
+CALLED with its outbox row, and all 10 student sessions were still valid after the restart.
+
+Interpretation: QA-04 describes a single process failure, which recovers in about 2 s. The crash-loop run is
+kept as a finding: Docker doubles its restart delay after each restart and resets it only after 10 s of uptime,
+so an API that keeps crashing becomes slower to come back each time. An 11th back-to-back crash would likely
+exceed 60 s. The restart policy is enough for isolated failures; a crash loop needs its cause fixed (logs,
+health alerting), which is outside this prototype.

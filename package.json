@@ -13,7 +13,9 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",
-    "check:arch": "depcruise api/src --config .dependency-cruiser.js"
+    "check:arch": "depcruise api/src --config .dependency-cruiser.js",
+    "qa:02": "tsx qa/qa02-concurrency.ts",
+    "qa:04": "tsx qa/qa04-email-outage.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

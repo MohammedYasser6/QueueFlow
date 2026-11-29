@@ -1,0 +1,4 @@
+"metric","target","measured","result"
+"A: queue actions failed during 1-min email outage","0 of 100","56 of 100","FAIL"
+"A: p95 latency of queue actions during outage","-","32.3 ms","INFO"
+"A: alert delivery","-","not measured in --unsafe mode (no outbox: email is sent inside call-next)","INFO"

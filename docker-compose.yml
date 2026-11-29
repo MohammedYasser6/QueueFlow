@@ -28,6 +28,10 @@ services:
     environment:
       DATABASE_URL: postgres://queueflow:queueflow_demo@db:5432/queueflow
       PORT: "3000"
+      # Always "on" / "outbox". Only the QA scripts switch these to show the system WITHOUT a tactic.
+      QUEUE_SAFETY: ${QUEUE_SAFETY:-on}
+      EMAIL_MODE: ${EMAIL_MODE:-outbox}
+      EMAIL_PROVIDER_URL: http://fake-email:4000
     ports:
       - "3000:3000"
     depends_on:

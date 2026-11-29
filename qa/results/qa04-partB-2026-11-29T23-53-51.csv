@@ -1,0 +1,6 @@
+"metric","target","measured","result"
+"B: slowest API recovery after crash (usable again)","<= 60 s","2.6 s","PASS"
+"B: median API recovery after crash","-","2.2 s","INFO"
+"B: acknowledged call-next lost after crash","0 of 10","0 of 10","PASS"
+"B: container restarts done by Docker (proof each crash happened)","-","10 for 10 crashes","INFO"
+"B: sessions still valid after restart","-","10 of 10","INFO"
