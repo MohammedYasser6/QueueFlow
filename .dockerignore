@@ -1,0 +1,9 @@
+node_modules
+.git
+.claude
+CLAUDE.md
+docs
+qa
+db
+fake-email
+*.md

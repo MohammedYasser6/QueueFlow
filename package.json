@@ -1,0 +1,30 @@
+{
+  "name": "queueflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "QueueFlow - university virtual queue (CSE4203 Milestone 3 prototype)",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start:api": "tsx api/src/http/startServer.ts",
+    "start:worker": "tsx api/src/worker/startWorker.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/static": "^8.3.0",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

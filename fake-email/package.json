@@ -1,0 +1,6 @@
+{
+  "name": "fake-email",
+  "private": true,
+  "description": "Fake email provider used by QueueFlow for demos and fault injection",
+  "type": "commonjs"
+}
