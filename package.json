@@ -11,7 +11,9 @@
     "start:api": "tsx api/src/http/startServer.ts",
     "start:worker": "tsx api/src/worker/startWorker.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "typecheck": "tsc --noEmit",
+    "check:arch": "depcruise api/src --config .dependency-cruiser.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -24,6 +26,7 @@
   "devDependencies": {
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",
+    "dependency-cruiser": "^16.10.4",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }
