@@ -1,6 +1,8 @@
 // Simple in-memory versions of the domain ports, used by the service unit tests.
 // They show that the application services depend only on the ports, not on PostgreSQL.
 import type {
+  Counter,
+  CounterRepository,
   OfficeRepository,
   PasswordChecker,
   SessionRepository,
@@ -10,7 +12,7 @@ import type {
   UserRepository,
   UserWithPasswordHash,
 } from '../../src/domain/ports';
-import type { OfficeState } from '../../src/domain/queuePolicies';
+import { CounterBusyError, type OfficeState } from '../../src/domain/queuePolicies';
 import { isActiveStatus } from '../../src/domain/ticketStateMachine';
 
 export class InMemoryTicketRepository implements TicketRepository {
@@ -38,6 +40,7 @@ export class InMemoryTicketRepository implements TicketRepository {
       id: `ticket-${this.nextNumber}`,
       ticketNumber: this.nextNumber++,
       studentId,
+      studentUsername: `student${studentId}`,
       status: 'WAITING',
       counterId: null,
       counterName: null,
@@ -56,6 +59,67 @@ export class InMemoryTicketRepository implements TicketRepository {
     }
     ticket.status = 'CANCELED';
     return ticket;
+  }
+
+  async findActiveTicketForCounter(counterId: number) {
+    return (
+      this.tickets.find(
+        (t) => t.counterId === counterId && (t.status === 'CALLED' || t.status === 'IN_SERVICE'),
+      ) ?? null
+    );
+  }
+
+  async countWaitingTickets() {
+    return this.tickets.filter((t) => t.status === 'WAITING').length;
+  }
+
+  // Mimics the SQL: earliest WAITING ticket goes to the counter; one active ticket per counter.
+  async callNextWaitingTicket(counterId: number) {
+    if (await this.findActiveTicketForCounter(counterId)) {
+      throw new CounterBusyError();
+    }
+    const waiting = this.tickets
+      .filter((t) => t.status === 'WAITING')
+      .sort((a, b) => a.ticketNumber - b.ticketNumber);
+    const next = waiting[0];
+    if (!next) {
+      return null;
+    }
+    next.status = 'CALLED';
+    next.counterId = counterId;
+    next.counterName = `Counter ${counterId}`;
+    next.callVersion += 1;
+    return next;
+  }
+
+  async startCalledTicket(ticketId: string, counterId: number) {
+    const ticket = await this.findTicketById(ticketId);
+    if (!ticket || ticket.status !== 'CALLED' || ticket.counterId !== counterId) {
+      return null;
+    }
+    ticket.status = 'IN_SERVICE';
+    return ticket;
+  }
+
+  async completeInServiceTicket(ticketId: string, counterId: number) {
+    const ticket = await this.findTicketById(ticketId);
+    if (!ticket || ticket.status !== 'IN_SERVICE' || ticket.counterId !== counterId) {
+      return null;
+    }
+    ticket.status = 'COMPLETED';
+    return ticket;
+  }
+}
+
+export class InMemoryCounterRepository implements CounterRepository {
+  constructor(public counters: Counter[]) {}
+
+  async findCounterById(counterId: number) {
+    return this.counters.find((c) => c.id === counterId) ?? null;
+  }
+
+  async findCounterForEmployee(employeeId: number) {
+    return this.counters.find((c) => c.employeeId === employeeId) ?? null;
   }
 }
 

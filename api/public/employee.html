@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Employee page: call next (FR-06), start and complete service (FR-07).
+     Layer: browser UI. Refreshes by polling every 3 s (ADR-008). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueFlow - Counter</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="top-bar">
+      <span>Signed in as <strong id="username"></strong></span>
+      <button id="logout-button" class="link">Sign out</button>
+    </header>
+
+    <h1 id="counter-name">Counter</h1>
+    <p class="subtitle"><strong id="waiting-count">0</strong> waiting in the queue</p>
+
+    <section id="no-counter" class="card" hidden>
+      <p>No counter is assigned to your account.</p>
+    </section>
+
+    <section id="counter-paused" class="card" hidden>
+      <p>This counter is paused.</p>
+    </section>
+
+    <section id="current-ticket" class="card" hidden>
+      <p class="label">Current ticket</p>
+      <p id="current-number" class="ticket-number"></p>
+      <p id="current-status" class="status"></p>
+      <p id="current-student" class="detail"></p>
+    </section>
+
+    <section id="idle" class="card" hidden>
+      <p>No ticket at this counter.</p>
+    </section>
+
+    <button id="action-button" class="primary big" hidden></button>
+
+    <p id="employee-message" class="message" role="alert"></p>
+    <p class="updated">
+      <span id="stale-label" class="stale" hidden>Connection problem - information may be out of date</span>
+      <span id="last-updated"></span>
+    </p>
+  </main>
+  <script src="/app.js"></script>
+  <script>initEmployeePage();</script>
+</body>
+</html>

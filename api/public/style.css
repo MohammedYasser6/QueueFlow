@@ -81,6 +81,7 @@ button.link { background: none; color: var(--primary); padding: 4px; text-decora
 .detail { margin: 0; }
 
 .card[data-status="CALLED"] { background: var(--called-background); border-color: var(--called); }
+.card[data-status="IN_SERVICE"] { border-color: var(--primary); }
 .card[data-status="CALLED"] .status { color: var(--called); }
 
 .message { color: var(--error); min-height: 1.4em; margin-top: 12px; }

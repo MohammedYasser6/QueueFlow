@@ -20,11 +20,20 @@ export interface Ticket {
   id: string;
   ticketNumber: number;
   studentId: number;
+  // Only shown to staff, so they can confirm who is at the counter. Never sent to other students.
+  studentUsername: string | null;
   status: TicketStatus;
   counterId: number | null;
   counterName: string | null;
   callVersion: number;
   createdAt: Date;
+}
+
+export interface Counter {
+  id: number;
+  name: string;
+  active: boolean;
+  employeeId: number | null;
 }
 
 export interface UserRepository {
@@ -50,6 +59,20 @@ export interface TicketRepository {
   insertWaitingTicket(studentId: number): Promise<Ticket | null>;
   // Returns null if the ticket was no longer WAITING when the update ran.
   cancelWaitingTicket(ticketId: string): Promise<Ticket | null>;
+
+  findActiveTicketForCounter(counterId: number): Promise<Ticket | null>;
+  countWaitingTickets(): Promise<number>;
+  // Atomically gives the earliest WAITING ticket to this counter. Returns null if nobody is waiting.
+  // Throws CounterBusyError if the counter already holds an active ticket.
+  callNextWaitingTicket(counterId: number): Promise<Ticket | null>;
+  // Return null if the ticket was not in the expected status at this counter when the update ran.
+  startCalledTicket(ticketId: string, counterId: number): Promise<Ticket | null>;
+  completeInServiceTicket(ticketId: string, counterId: number): Promise<Ticket | null>;
+}
+
+export interface CounterRepository {
+  findCounterById(counterId: number): Promise<Counter | null>;
+  findCounterForEmployee(employeeId: number): Promise<Counter | null>;
 }
 
 export interface PasswordChecker {

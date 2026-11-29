@@ -2,12 +2,14 @@
 // Layer: adapters (PostgreSQL). The locking and unique-index handling are visible here on purpose.
 import type pg from 'pg';
 import type { Ticket, TicketRepository } from '../../domain/ports';
+import { CounterBusyError } from '../../domain/queuePolicies';
 
-// Columns every ticket query returns, joined with the counter name.
+// Columns every ticket query returns, joined with the counter name and the student's username.
 const TICKET_SELECT = `
-  SELECT t.id, t.ticket_number, t.student_id, t.status, t.counter_id,
-         c.name AS counter_name, t.call_version, t.created_at
+  SELECT t.id, t.ticket_number, t.student_id, u.username AS student_username, t.status,
+         t.counter_id, c.name AS counter_name, t.call_version, t.created_at
     FROM tickets t
+    JOIN users u ON u.id = t.student_id
     LEFT JOIN counters c ON c.id = t.counter_id`;
 
 const UNIQUE_VIOLATION = '23505';
@@ -21,6 +23,7 @@ function toTicket(row: Record<string, any>): Ticket {
     id: row.id,
     ticketNumber: row.ticket_number,
     studentId: row.student_id,
+    studentUsername: row.student_username ?? null,
     status: row.status,
     counterId: row.counter_id,
     counterName: row.counter_name ?? null,
@@ -113,9 +116,100 @@ export class PostgresTicketRepository implements TicketRepository {
     );
     return result.rows[0] ? toTicket(result.rows[0]) : null;
   }
+
+  async findActiveTicketForCounter(counterId: number): Promise<Ticket | null> {
+    const result = await this.pool.query(
+      `${TICKET_SELECT}
+        WHERE t.counter_id = $1
+          AND t.status IN ('CALLED', 'IN_SERVICE')`,
+      [counterId],
+    );
+    return result.rows[0] ? toTicket(result.rows[0]) : null;
+  }
+
+  async countWaitingTickets(): Promise<number> {
+    const result = await this.pool.query(
+      `SELECT count(*)::int AS waiting
+         FROM tickets
+        WHERE status = 'WAITING'`,
+    );
+    return result.rows[0].waiting;
+  }
+
+  async callNextWaitingTicket(counterId: number): Promise<Ticket | null> {
+    const client = await this.pool.connect();
+    let calledTicketId: string | null = null;
+    try {
+      await client.query('BEGIN');
+      // [QA-02] Why: FOR UPDATE SKIP LOCKED so two counters never get the same ticket. The first
+      // counter locks the earliest WAITING row; the second skips it and takes the next one.
+      const next = await client.query(
+        `SELECT id
+           FROM tickets
+          WHERE status = 'WAITING'
+          ORDER BY ticket_number
+          LIMIT 1
+            FOR UPDATE SKIP LOCKED`,
+      );
+      if (next.rows[0]) {
+        calledTicketId = next.rows[0].id;
+        await client.query(
+          `UPDATE tickets
+              SET status = 'CALLED', counter_id = $2, call_version = call_version + 1, called_at = now()
+            WHERE id = $1
+              AND status = 'WAITING'`,
+          [calledTicketId, counterId],
+        );
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      // [QA-02] Why: safety net. If the same counter called twice at once, the unique index
+      // one_active_ticket_per_counter refuses the second CALLED ticket.
+      if (isUniqueViolation(error, 'one_active_ticket_per_counter')) {
+        throw new CounterBusyError();
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+    return calledTicketId ? this.findTicketById(calledTicketId) : null;
+  }
+
+  async startCalledTicket(ticketId: string, counterId: number): Promise<Ticket | null> {
+    // [QA-02] Why: compare-and-set. Only a ticket that is still CALLED at this counter can start.
+    const result = await this.pool.query(
+      `UPDATE tickets
+          SET status = 'IN_SERVICE', started_at = now()
+        WHERE id = $1
+          AND counter_id = $2
+          AND status = 'CALLED'
+        RETURNING id`,
+      [ticketId, counterId],
+    );
+    return result.rows[0] ? this.findTicketById(ticketId) : null;
+  }
+
+  async completeInServiceTicket(ticketId: string, counterId: number): Promise<Ticket | null> {
+    // [QA-02] Why: compare-and-set. Only a ticket that is IN_SERVICE at this counter can complete.
+    const result = await this.pool.query(
+      `UPDATE tickets
+          SET status = 'COMPLETED', completed_at = now()
+        WHERE id = $1
+          AND counter_id = $2
+          AND status = 'IN_SERVICE'
+        RETURNING id`,
+      [ticketId, counterId],
+    );
+    return result.rows[0] ? this.findTicketById(ticketId) : null;
+  }
+}
+
+function isUniqueViolation(error: unknown, indexName: string): boolean {
+  const pgError = error as { code?: string; constraint?: string };
+  return pgError.code === UNIQUE_VIOLATION && pgError.constraint === indexName;
 }
 
 function isDuplicateActiveTicket(error: unknown): boolean {
-  const pgError = error as { code?: string; constraint?: string };
-  return pgError.code === UNIQUE_VIOLATION && pgError.constraint === 'one_active_ticket_per_student';
+  return isUniqueViolation(error, 'one_active_ticket_per_student');
 }

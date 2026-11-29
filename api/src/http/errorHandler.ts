@@ -6,6 +6,7 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 // Error codes raised by the domain and application layers, and the HTTP status for each.
 const STATUS_BY_CODE: Record<string, number> = {
   INVALID_CREDENTIALS: 401,
+  NOT_YOUR_COUNTER: 403,
   TICKET_NOT_FOUND: 404,
   NO_ACTIVE_TICKET: 404,
   INVALID_TRANSITION: 409,

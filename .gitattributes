@@ -1,0 +1,6 @@
+# Keep LF line endings in the repository and in checkouts, so files mounted or copied into
+# Linux containers (scripts, SQL) work the same on Windows and Linux machines.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary

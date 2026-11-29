@@ -7,16 +7,19 @@ import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { AuthService } from '../application/authService';
+import type { CounterService } from '../application/counterService';
 import type { QueueService } from '../application/queueService';
 import { requireCsrfHeader } from './authMiddleware';
 import { handleError } from './errorHandler';
 import { registerAuthRoutes } from './routes/authRoutes';
+import { registerCounterRoutes } from './routes/counterRoutes';
 import { registerTicketRoutes } from './routes/ticketRoutes';
 
 export interface ServerDependencies {
   isDatabaseReachable: () => Promise<boolean>;
   auth: AuthService;
   queue: QueueService;
+  counters: CounterService;
   cookieSecure: boolean;
   logger?: boolean;
 }
@@ -44,6 +47,7 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
 
   registerAuthRoutes(server, { auth: deps.auth, cookieSecure: deps.cookieSecure });
   registerTicketRoutes(server, { auth: deps.auth, queue: deps.queue });
+  registerCounterRoutes(server, { auth: deps.auth, counters: deps.counters });
 
   return server;
 }

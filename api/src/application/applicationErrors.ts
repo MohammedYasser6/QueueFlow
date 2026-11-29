@@ -20,6 +20,15 @@ export class TicketNotFoundError extends Error {
   }
 }
 
+// [QA-03] Why: an employee may only act at the counter they are assigned to.
+export class NotYourCounterError extends Error {
+  readonly code = 'NOT_YOUR_COUNTER';
+
+  constructor() {
+    super('You are not assigned to this counter');
+  }
+}
+
 export class NoActiveTicketError extends Error {
   readonly code = 'NO_ACTIVE_TICKET';
 
