@@ -153,12 +153,21 @@ export class PostgresTicketRepository implements TicketRepository {
       );
       if (next.rows[0]) {
         calledTicketId = next.rows[0].id;
-        await client.query(
+        const called = await client.query(
           `UPDATE tickets
               SET status = 'CALLED', counter_id = $2, call_version = call_version + 1, called_at = now()
             WHERE id = $1
-              AND status = 'WAITING'`,
+              AND status = 'WAITING'
+            RETURNING call_version`,
           [calledTicketId, counterId],
+        );
+        // [QA-04] Why: transactional outbox. The alert row is written in the SAME transaction as
+        // CALLED, so if the API crashes right after answering, the alert is already safe in the
+        // database. Email itself is sent later by the worker, never inside this request.
+        await client.query(
+          `INSERT INTO notification_outbox (ticket_id, call_version)
+           VALUES ($1, $2)`,
+          [calledTicketId, called.rows[0].call_version],
         );
       }
       await client.query('COMMIT');

@@ -47,6 +47,9 @@ services:
     environment:
       DATABASE_URL: postgres://queueflow:queueflow_demo@db:5432/queueflow
       EMAIL_PROVIDER_URL: http://fake-email:4000
+      # ADR-009 defaults; the QA-04 script may override them.
+      RETRY_DELAYS_MS: ${RETRY_DELAYS_MS:-5000,15000,30000}
+      RETRY_GIVE_UP_AFTER_MS: ${RETRY_GIVE_UP_AFTER_MS:-900000}
     depends_on:
       db:
         condition: service_healthy

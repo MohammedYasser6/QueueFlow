@@ -1,9 +1,14 @@
 // Simple in-memory versions of the domain ports, used by the service unit tests.
 // They show that the application services depend only on the ports, not on PostgreSQL.
 import type {
+  AlertTicket,
   Counter,
   CounterRepository,
+  EmailPort,
   OfficeRepository,
+  OutboxRepository,
+  PendingAlert,
+  SendResult,
   PasswordChecker,
   SessionRepository,
   Ticket,
@@ -108,6 +113,72 @@ export class InMemoryTicketRepository implements TicketRepository {
     }
     ticket.status = 'COMPLETED';
     return ticket;
+  }
+}
+
+export interface InMemoryOutboxRow extends PendingAlert {
+  status: 'PENDING' | 'SENT' | 'SUPPRESSED' | 'FAILED';
+  lastDelayMs: number | null;
+  lastReason: string | null;
+}
+
+// Outbox in memory. Every row counts as "due" so each test controls exactly one attempt per pass.
+export class InMemoryOutboxRepository implements OutboxRepository {
+  rows: InMemoryOutboxRow[] = [];
+  ticketsById = new Map<string, AlertTicket>();
+
+  addAlert(alert: PendingAlert, ticket: AlertTicket | null) {
+    this.rows.push({ ...alert, status: 'PENDING', lastDelayMs: null, lastReason: null });
+    if (ticket) {
+      this.ticketsById.set(alert.ticketId, ticket);
+    }
+  }
+
+  async findDueAlerts(limit: number) {
+    return this.rows.filter((r) => r.status === 'PENDING').slice(0, limit).map((r) => ({ ...r }));
+  }
+
+  async findAlertTicket(ticketId: string) {
+    return this.ticketsById.get(ticketId) ?? null;
+  }
+
+  private row(outboxId: number) {
+    return this.rows.find((r) => r.outboxId === outboxId)!;
+  }
+
+  async markSent(outboxId: number) {
+    this.row(outboxId).status = 'SENT';
+    this.row(outboxId).attempts += 1;
+  }
+
+  async markSuppressed(outboxId: number, reason: string) {
+    this.row(outboxId).status = 'SUPPRESSED';
+    this.row(outboxId).lastReason = reason;
+  }
+
+  async scheduleRetry(outboxId: number, delayMs: number, reason: string) {
+    this.row(outboxId).attempts += 1;
+    this.row(outboxId).lastDelayMs = delayMs;
+    this.row(outboxId).lastReason = reason;
+  }
+
+  async markFailed(outboxId: number, reason: string) {
+    this.row(outboxId).status = 'FAILED';
+    this.row(outboxId).attempts += 1;
+    this.row(outboxId).lastReason = reason;
+  }
+}
+
+// EmailPort test double: answers with whatever result the test sets, and records what it was asked to send.
+export class ScriptedEmailSender implements EmailPort {
+  sent: string[] = [];
+  nextResult: SendResult = { outcome: 'ACCEPTED', providerRef: 'test-1' };
+
+  async send(alert: { to: string }) {
+    if (this.nextResult.outcome === 'ACCEPTED') {
+      this.sent.push(alert.to);
+    }
+    return this.nextResult;
   }
 }
 

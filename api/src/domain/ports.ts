@@ -78,3 +78,48 @@ export interface CounterRepository {
 export interface PasswordChecker {
   matches(plainPassword: string, passwordHash: string): Promise<boolean>;
 }
+
+// ---------- Notifications (FR-10, QA-04, QA-06) ----------
+
+// The only thing the worker knows about email providers (design section 6.4, ADR-006).
+// [QA-06] Why: a new provider is a new class implementing this interface; nothing else changes.
+export interface EmailPort {
+  send(alert: {
+    to: string;
+    ticketNumber: number;
+    counterName: string;
+    idempotencyKey: string;
+  }): Promise<SendResult>;
+}
+
+export type SendResult =
+  | { outcome: 'ACCEPTED'; providerRef?: string }
+  | { outcome: 'RETRYABLE_FAILURE'; reason: string } // timeout, 429, 5xx
+  | { outcome: 'PERMANENT_FAILURE'; reason: string }; // other 4xx: invalid recipient, bad key
+
+// One row of notification_outbox that is due to be (re)tried.
+export interface PendingAlert {
+  outboxId: number;
+  ticketId: string;
+  callVersion: number;
+  attempts: number;
+  createdAt: Date;
+}
+
+// What the worker needs to know about the alert's ticket right now.
+export interface AlertTicket {
+  status: TicketStatus;
+  callVersion: number;
+  ticketNumber: number;
+  counterName: string | null;
+  studentEmail: string;
+}
+
+export interface OutboxRepository {
+  findDueAlerts(limit: number): Promise<PendingAlert[]>;
+  findAlertTicket(ticketId: string): Promise<AlertTicket | null>;
+  markSent(outboxId: number, providerRef: string | undefined): Promise<void>;
+  markSuppressed(outboxId: number, reason: string): Promise<void>;
+  scheduleRetry(outboxId: number, delayMs: number, reason: string): Promise<void>;
+  markFailed(outboxId: number, reason: string): Promise<void>;
+}
