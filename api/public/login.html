@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Login page for all roles (FR-01). Layer: browser UI, no business rules. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueFlow - Sign in</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="page">
+    <h1>QueueFlow</h1>
+    <p class="subtitle">Student Services virtual queue</p>
+
+    <form id="login-form" class="card">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required>
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+      <button type="submit" class="primary">Sign in</button>
+      <p id="login-message" class="message" role="alert"></p>
+    </form>
+  </main>
+  <script src="/app.js"></script>
+  <script>initLoginPage();</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Student page: join the queue (FR-03), see my ticket (FR-04), cancel (FR-05).
+     Layer: browser UI. Status refreshes by polling every 3 s (ADR-008). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueFlow - My ticket</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="top-bar">
+      <span>Signed in as <strong id="username"></strong></span>
+      <button id="logout-button" class="link">Sign out</button>
+    </header>
+
+    <h1>My ticket</h1>
+
+    <section id="no-ticket" class="card" hidden>
+      <p>You are not in the queue.</p>
+      <button id="join-button" class="primary big">Join queue</button>
+    </section>
+
+    <section id="ticket-card" class="card" hidden>
+      <p class="label">Your ticket number</p>
+      <p id="ticket-number" class="ticket-number"></p>
+      <p id="ticket-status" class="status"></p>
+      <p id="ticket-detail" class="detail"></p>
+      <button id="cancel-button" class="secondary" hidden>Leave the queue</button>
+    </section>
+
+    <p id="student-message" class="message" role="alert"></p>
+    <p class="updated">
+      <span id="stale-label" class="stale" hidden>Connection problem - information may be out of date</span>
+      <span id="last-updated"></span>
+    </p>
+  </main>
+  <script src="/app.js"></script>
+  <script>initStudentPage();</script>
+</body>
+</html>

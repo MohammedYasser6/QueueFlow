@@ -1,0 +1,57 @@
+// Ports: the interfaces the application services need from the outside world (database, password check).
+// Layer: domain. Adapters implement these; services only see these interfaces, never SQL or libraries.
+import type { OfficeState } from './queuePolicies';
+import type { TicketStatus } from './ticketStateMachine';
+
+export type Role = 'STUDENT' | 'EMPLOYEE' | 'MANAGER';
+
+export interface User {
+  id: number;
+  username: string;
+  email: string;
+  role: Role;
+}
+
+export interface UserWithPasswordHash extends User {
+  passwordHash: string;
+}
+
+export interface Ticket {
+  id: string;
+  ticketNumber: number;
+  studentId: number;
+  status: TicketStatus;
+  counterId: number | null;
+  counterName: string | null;
+  callVersion: number;
+  createdAt: Date;
+}
+
+export interface UserRepository {
+  findUserByUsername(username: string): Promise<UserWithPasswordHash | null>;
+}
+
+export interface SessionRepository {
+  createSession(sessionId: string, userId: number, expiresAt: Date): Promise<void>;
+  // Returns the user only if the session exists and has not expired at `now`.
+  findUserBySessionId(sessionId: string, now: Date): Promise<User | null>;
+  deleteSession(sessionId: string): Promise<void>;
+}
+
+export interface OfficeRepository {
+  getOfficeSettings(): Promise<OfficeState>;
+}
+
+export interface TicketRepository {
+  findActiveTicketForStudent(studentId: number): Promise<Ticket | null>;
+  findTicketById(ticketId: string): Promise<Ticket | null>;
+  countPeopleAhead(ticketNumber: number): Promise<number>;
+  // Returns null if the student already has an active ticket (the database refused a second one).
+  insertWaitingTicket(studentId: number): Promise<Ticket | null>;
+  // Returns null if the ticket was no longer WAITING when the update ran.
+  cancelWaitingTicket(ticketId: string): Promise<Ticket | null>;
+}
+
+export interface PasswordChecker {
+  matches(plainPassword: string, passwordHash: string): Promise<boolean>;
+}

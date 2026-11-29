@@ -1,0 +1,88 @@
+/* QueueFlow styles: large, readable, phone-first (QA-05 usability). */
+:root {
+  --text: #1d2433;
+  --muted: #5b6577;
+  --background: #f3f5f9;
+  --card: #ffffff;
+  --primary: #1f5fbf;
+  --primary-dark: #174a96;
+  --called: #0f7b3e;
+  --called-background: #e5f6ec;
+  --error: #b3261e;
+  --border: #d6dbe4;
+}
+
+* { box-sizing: border-box; }
+
+/* The pages show and hide sections with the hidden attribute; make sure no display rule overrides it. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--background);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 { font-size: 1.6rem; margin: 8px 0 4px; }
+.subtitle { color: var(--muted); margin: 0 0 20px; }
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 16px;
+}
+
+label { display: block; font-weight: 600; margin: 12px 0 6px; }
+
+input {
+  width: 100%;
+  padding: 12px;
+  font-size: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 12px 18px;
+  border: 1px solid transparent;
+}
+
+button.primary { background: var(--primary); color: #fff; width: 100%; margin-top: 18px; font-weight: 600; }
+button.primary:hover { background: var(--primary-dark); }
+button.big { padding: 18px; font-size: 1.2rem; }
+button.secondary { background: #fff; color: var(--error); border-color: var(--error); width: 100%; margin-top: 16px; }
+button.link { background: none; color: var(--primary); padding: 4px; text-decoration: underline; }
+
+.label { color: var(--muted); margin: 0; }
+.ticket-number { font-size: 3.2rem; font-weight: 700; margin: 0; letter-spacing: 1px; }
+.status { font-size: 1.4rem; font-weight: 700; margin: 8px 0 4px; }
+.detail { margin: 0; }
+
+.card[data-status="CALLED"] { background: var(--called-background); border-color: var(--called); }
+.card[data-status="CALLED"] .status { color: var(--called); }
+
+.message { color: var(--error); min-height: 1.4em; margin-top: 12px; }
+.updated { color: var(--muted); font-size: 0.85rem; }
+.stale { display: block; color: var(--error); font-weight: 600; }
