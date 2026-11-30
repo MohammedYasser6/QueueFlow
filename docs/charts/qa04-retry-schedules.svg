@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="310" viewBox="0 0 760 310" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' role="img" aria-label="QA-04: send attempts for an alert created when a 5-minute outage starts">
+<title>QA-04: send attempts for an alert created when a 5-minute outage starts</title>
+<rect width="760" height="310" fill="#fcfcfb"/>
+<text x="24" y="32" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="600">QA-04: send attempts for an alert created when a 5-minute outage starts</text>
+<text x="24" y="52" font-size="12" fill="#52514e" text-anchor="start">CALCULATED from the two retry schedules (not measured). Target: next attempt within 60 s of recovery.</text>
+<rect x="40" y="96" width="392.3076923076923" height="164" fill="#ebeae6"/>
+<text x="236.15384615384616" y="112" font-size="11" fill="#52514e" text-anchor="middle">email provider down (5 min)</text>
+<line x1="432.3076923076923" y1="90" x2="432.3076923076923" y2="266" stroke="#52514e" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="438.3076923076923" y="90" font-size="11" fill="#52514e" text-anchor="start">recovers at 300 s</text>
+<text x="40" y="134" font-size="12" fill="#0b0b0b" text-anchor="start">ADR-003 original: 5 s, 15 s, 45 s, 2 min, then 5 min (max 8)</text>
+<line x1="40" y1="150" x2="720" y2="150" stroke="#c3c2b7" stroke-width="1"/>
+<circle cx="40" cy="150" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="46.53846153846154" cy="150" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="66.15384615384616" cy="150" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="125" cy="150" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="281.9230769230769" cy="150" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="674.2307692307693" cy="150" r="5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<text x="679.2307692307693" y="172" font-size="12" fill="#0b0b0b" text-anchor="end" font-weight="600">next try at 485 s = 185 s after recovery</text>
+<text x="40" y="198" font-size="12" fill="#0b0b0b" text-anchor="start">ADR-009: 5 s, 15 s, then every 30 s</text>
+<line x1="40" y1="214" x2="720" y2="214" stroke="#c3c2b7" stroke-width="1"/>
+<circle cx="40" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="46.53846153846154" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="66.15384615384616" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="105.38461538461539" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="144.6153846153846" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="183.84615384615384" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="223.07692307692307" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="262.3076923076923" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="301.53846153846155" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="340.7692307692308" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="380" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="419.2307692307692" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<circle cx="458.46153846153845" cy="214" r="5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/>
+<text x="453.46153846153845" y="236" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="600">next try at 320 s = 20 s after recovery</text>
+<text x="40" y="284" font-size="11" fill="#898781" text-anchor="middle">0 s</text>
+<text x="170.76923076923077" y="284" font-size="11" fill="#898781" text-anchor="middle">100 s</text>
+<text x="301.53846153846155" y="284" font-size="11" fill="#898781" text-anchor="middle">200 s</text>
+<text x="432.3076923076923" y="284" font-size="11" fill="#898781" text-anchor="middle">300 s</text>
+<text x="563.0769230769231" y="284" font-size="11" fill="#898781" text-anchor="middle">400 s</text>
+<text x="693.8461538461538" y="284" font-size="11" fill="#898781" text-anchor="middle">500 s</text>
+</svg>

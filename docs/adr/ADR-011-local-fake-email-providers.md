@@ -1,0 +1,12 @@
+# ADR-011: Local fake email providers instead of a real provider for the prototype
+
+| Field | Content |
+|---|---|
+| **ADR number and title** | ADR-011: Local fake email providers instead of a real provider for the prototype |
+| **Status** | Accepted. Supersedes the **provider choice** of ADR-006 (Resend adapter + console adapter) for the prototype, and closes open issue OI-2 for this milestone. The `EmailPort` interface and the port/adapter structure of ADR-006 are unchanged. |
+| **Date and deciders** | 2026-11-30; Mohammed Yasser, Kareem Mohammed |
+| **Context** | QA-04 needs an email provider that can be made to fail on command, and QA-06 needs a second provider with a different API. Free tiers of real providers restrict recipients (risk R4), need accounts and keys for every team member, need internet during the demo, and cannot be switched into a failure mode. |
+| **Alternatives considered** | **(a) Small local HTTP services in docker compose (chosen):** `fake-email` (v1 API: `POST /send`) with a fail mode, and `fake-email-v2` (different API: Bearer key, nested body, `retryable` flag) for QA-06. Both log what they "send" and list it for the QA scripts. Con: no real delivery. <br><br> **(b) Resend (ADR-006).** Real emails. Con: account limits, internet needed, outages cannot be triggered on demand. <br><br> **(c) Console adapter only.** Simplest. Con: no HTTP, no failure modes, so the adapter's error mapping and the retry path would not be exercised. |
+| **Decision** | The worker's `HttpEmailSender` talks to `fake-email` (`EMAIL_PROVIDER_URL`). `POST /admin/fail-mode` makes it answer 503 for the QA-04 outage. `fake-email-v2` is provided for the QA-06 exercise; its adapter is written by the team during the timed exercise. Both run with `restart: unless-stopped` and are published on `127.0.0.1` only. |
+| **Rationale** | Makes the QA-04 fault injection and the QA-06 provider swap repeatable with one command and no external accounts, while keeping the real adapter code path (HTTP request, timeout, status mapping) that a real provider would use. |
+| **Consequences** | **Positive:** QA-04 and QA-06 are reproducible offline; the EmailPort contract tests run without Docker. <br><br> **Negative / risks:** real-provider behaviour (spam filtering, bounces, delivery delays) is not tested. Moving to a real provider is exactly the QA-06 change: one adapter + configuration. |

@@ -66,7 +66,7 @@ It checks: the forbidden files are unchanged, the adapter and its contract test 
 `npm run check:arch` pass, and **end to end** (worker restarted with `EMAIL_PROVIDER=v2`, one call-next,
 one email at fake-email-v2). It also reads the working time from `timing-log.md`.
 
-Finally, the queue regression check required by CLAUDE.md:
+Finally, the queue regression check (the scenario requires the existing queue checks to still pass):
 
 ```powershell
 npm run qa:02

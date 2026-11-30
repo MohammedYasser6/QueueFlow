@@ -20,7 +20,8 @@
     "qa:04": "tsx qa/qa04-email-outage.ts",
     "qa:05:prepare": "tsx qa/qa05-prepare-participant.ts",
     "qa:05": "tsx qa/qa05-summary.ts",
-    "qa:06:check": "tsx qa/qa06-check.ts"
+    "qa:06:check": "tsx qa/qa06-check.ts",
+    "report:charts": "tsx qa/make-report-charts.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" font-family='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' role="img" aria-label="QA-01: request latency under load (10 minutes each, 100 sessions)">
+<title>QA-01: request latency under load (10 minutes each, 100 sessions)</title>
+<rect width="760" height="400" fill="#fcfcfb"/>
+<text x="24" y="32" font-size="16" fill="#0b0b0b" text-anchor="start" font-weight="600">QA-01: request latency under load (10 minutes each, 100 sessions)</text>
+<text x="24" y="52" font-size="12" fill="#52514e" text-anchor="start">npm run qa:01 and npm run qa:01 -- --realistic-polling (k6), measured</text>
+<rect x="70" y="70" width="12" height="12" rx="2" fill="#2a78d6"/>
+<text x="90" y="80" font-size="12" fill="#52514e" text-anchor="start">20 reads/s + 5 writes/s (scenario)</text>
+<rect x="322.4" y="70" width="12" height="12" rx="2" fill="#eb6834"/>
+<text x="342.4" y="80" font-size="12" fill="#52514e" text-anchor="start">33.3 reads/s + 5 writes/s (real 3 s polling)</text>
+<line x1="70" y1="330" x2="736" y2="330" stroke="#c3c2b7" stroke-width="1"/>
+<text x="62" y="334" font-size="11" fill="#898781" text-anchor="end">0 ms</text>
+<line x1="70" y1="272.5" x2="736" y2="272.5" stroke="#ebeae6" stroke-width="1"/>
+<text x="62" y="276.5" font-size="11" fill="#898781" text-anchor="end">5 ms</text>
+<line x1="70" y1="215" x2="736" y2="215" stroke="#ebeae6" stroke-width="1"/>
+<text x="62" y="219" font-size="11" fill="#898781" text-anchor="end">10 ms</text>
+<line x1="70" y1="157.5" x2="736" y2="157.5" stroke="#ebeae6" stroke-width="1"/>
+<text x="62" y="161.5" font-size="11" fill="#898781" text-anchor="end">15 ms</text>
+<line x1="70" y1="100" x2="736" y2="100" stroke="#ebeae6" stroke-width="1"/>
+<text x="62" y="104" font-size="11" fill="#898781" text-anchor="end">20 ms</text>
+<path d="M104.25,330 V277.65 Q104.25,273.65 108.25,273.65 H148.25 Q152.25,273.65 152.25,277.65 V330 Z" fill="#2a78d6"/>
+<text x="128.25" y="267.65" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">4.9</text>
+<path d="M154.25,330 V269.6 Q154.25,265.6 158.25,265.6 H198.25 Q202.25,265.6 202.25,269.6 V330 Z" fill="#eb6834"/>
+<text x="178.25" y="259.6" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">5.6</text>
+<text x="153.25" y="352" font-size="12" fill="#52514e" text-anchor="middle">Read p95</text>
+<path d="M270.75,330 V267.3 Q270.75,263.3 274.75,263.3 H314.75 Q318.75,263.3 318.75,267.3 V330 Z" fill="#2a78d6"/>
+<text x="294.75" y="257.3" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">5.8</text>
+<path d="M320.75,330 V248.9 Q320.75,244.9 324.75,244.9 H364.75 Q368.75,244.9 368.75,248.9 V330 Z" fill="#eb6834"/>
+<text x="344.75" y="238.9" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">7.4</text>
+<text x="319.75" y="352" font-size="12" fill="#52514e" text-anchor="middle">Read p99</text>
+<path d="M437.25,330 V212.1 Q437.25,208.1 441.25,208.1 H481.25 Q485.25,208.1 485.25,212.1 V330 Z" fill="#2a78d6"/>
+<text x="461.25" y="202.1" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">10.6</text>
+<path d="M487.25,330 V199.45 Q487.25,195.45 491.25,195.45 H531.25 Q535.25,195.45 535.25,199.45 V330 Z" fill="#eb6834"/>
+<text x="511.25" y="189.45" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">11.7</text>
+<text x="486.25" y="352" font-size="12" fill="#52514e" text-anchor="middle">Write p95</text>
+<path d="M603.75,330 V186.8 Q603.75,182.8 607.75,182.8 H647.75 Q651.75,182.8 651.75,186.8 V330 Z" fill="#2a78d6"/>
+<text x="627.75" y="176.8" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">12.8</text>
+<path d="M653.75,330 V136.2 Q653.75,132.2 657.75,132.2 H697.75 Q701.75,132.2 701.75,136.2 V330 Z" fill="#eb6834"/>
+<text x="677.75" y="126.19999999999999" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="600">17.2</text>
+<text x="652.75" y="352" font-size="12" fill="#52514e" text-anchor="middle">Write p99</text>
+<text x="70" y="378" font-size="11" fill="#898781" text-anchor="start">Target: p95 &lt;= 2,000 ms. Every bar is below 1.5 % of the target, so the target line is far above this scale.</text>
+</svg>
