@@ -17,7 +17,10 @@
     "qa:01": "tsx qa/qa01-performance.ts",
     "qa:02": "tsx qa/qa02-concurrency.ts",
     "qa:03": "tsx qa/qa03-security.ts",
-    "qa:04": "tsx qa/qa04-email-outage.ts"
+    "qa:04": "tsx qa/qa04-email-outage.ts",
+    "qa:05:prepare": "tsx qa/qa05-prepare-participant.ts",
+    "qa:05": "tsx qa/qa05-summary.ts",
+    "qa:06:check": "tsx qa/qa06-check.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

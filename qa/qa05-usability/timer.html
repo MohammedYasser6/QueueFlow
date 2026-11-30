@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- QA-05 observer timer. Open this file from disk in any browser; it needs no server or internet.
+     It times one participant at a time and builds CSV rows for qa/qa05-usability/results.csv. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA-05 Timer</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; background: #f3f5f9; color: #1d2433; }
+    .card { background: #fff; border: 1px solid #d6dbe4; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    label { display: block; margin: 8px 0 4px; font-weight: 600; }
+    input[type=text], textarea { width: 100%; padding: 8px; font-size: 1rem; box-sizing: border-box; }
+    .clock { font-size: 4rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+    .over { color: #b3261e; }
+    button { font-size: 1.1rem; padding: 12px 18px; border-radius: 8px; border: 1px solid #1f5fbf; background: #1f5fbf; color: #fff; cursor: pointer; margin: 4px 4px 4px 0; }
+    button.light { background: #fff; color: #1f5fbf; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    pre { background: #fff; border: 1px solid #d6dbe4; padding: 10px; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>QA-05 timer</h1>
+
+  <div class="card">
+    <label for="participant">Participant code</label>
+    <input id="participant" type="text" placeholder="P01">
+    <label for="device">Device and browser</label>
+    <input id="device" type="text" placeholder="Android Chrome">
+  </div>
+
+  <div class="card">
+    <div id="clock" class="clock">0.0 s</div>
+    <button id="start">Start (touches phone)</button>
+    <button id="stop" class="light">Stop (says position)</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label><input id="joined" type="checkbox"> Joined the queue</label>
+      <label><input id="correct" type="checkbox"> Position correct</label>
+      <label><input id="assisted" type="checkbox"> Needed assistance</label>
+    </div>
+    <label>Errors observed: <span id="errors">0</span></label>
+    <button id="add-error" class="light">+1 error</button>
+    <label for="notes">Notes</label>
+    <textarea id="notes" rows="2"></textarea>
+    <p><button id="save">Save row</button></p>
+  </div>
+
+  <h2>Rows for results.csv</h2>
+  <pre id="csv">participant,device,seconds,joined,position_correct,assisted,errors,notes</pre>
+  <button id="copy" class="light">Copy all rows</button>
+  <button id="clear" class="light">Clear saved rows</button>
+
+  <script>
+    const HEADER = 'participant,device,seconds,joined,position_correct,assisted,errors,notes';
+    const STORAGE_KEY = 'qa05-rows';
+    let startedAt = null;
+    let elapsedSeconds = 0;
+    let errorCount = 0;
+    let tick = null;
+
+    function savedRows() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { return []; }
+    }
+    function showRows() {
+      document.getElementById('csv').textContent = [HEADER, ...savedRows()].join('\n');
+    }
+    function showClock() {
+      const clock = document.getElementById('clock');
+      clock.textContent = `${elapsedSeconds.toFixed(1)} s`;
+      clock.classList.toggle('over', elapsedSeconds > 60);
+    }
+    // CSV-safe text: quotes around the value, inner quotes doubled.
+    function csvText(value) {
+      return `"${String(value).replace(/"/g, '""')}"`;
+    }
+    const yesNo = (id) => (document.getElementById(id).checked ? 'yes' : 'no');
+
+    document.getElementById('start').onclick = () => {
+      startedAt = performance.now();
+      clearInterval(tick);
+      tick = setInterval(() => { elapsedSeconds = (performance.now() - startedAt) / 1000; showClock(); }, 100);
+    };
+    document.getElementById('stop').onclick = () => {
+      if (startedAt === null) return;
+      clearInterval(tick);
+      elapsedSeconds = (performance.now() - startedAt) / 1000;
+      startedAt = null;
+      showClock();
+    };
+    document.getElementById('add-error').onclick = () => {
+      errorCount++;
+      document.getElementById('errors').textContent = String(errorCount);
+    };
+    document.getElementById('save').onclick = () => {
+      const participant = document.getElementById('participant').value.trim();
+      if (!participant) { alert('Enter the participant code first.'); return; }
+      const row = [
+        csvText(participant), csvText(document.getElementById('device').value.trim()),
+        elapsedSeconds.toFixed(1), yesNo('joined'), yesNo('correct'), yesNo('assisted'),
+        errorCount, csvText(document.getElementById('notes').value.trim()),
+      ].join(',');
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...savedRows(), row])); } catch { /* storage blocked */ }
+      showRows();
+      // Ready for the next participant.
+      ['participant', 'notes'].forEach((id) => (document.getElementById(id).value = ''));
+      ['joined', 'correct', 'assisted'].forEach((id) => (document.getElementById(id).checked = false));
+      errorCount = 0; elapsedSeconds = 0;
+      document.getElementById('errors').textContent = '0';
+      showClock();
+    };
+    document.getElementById('copy').onclick = () => navigator.clipboard.writeText(savedRows().join('\n'));
+    document.getElementById('clear').onclick = () => {
+      if (confirm('Delete all saved rows from this browser?')) { localStorage.removeItem(STORAGE_KEY); showRows(); }
+    };
+    showRows();
+  </script>
+</body>
+</html>

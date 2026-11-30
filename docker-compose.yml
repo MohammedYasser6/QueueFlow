@@ -80,5 +80,25 @@ services:
       timeout: 3s
       retries: 30
 
+  # Second provider with a different API, for the QA-06 modifiability exercise.
+  fake-email-v2:
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "server.js"]
+    volumes:
+      - ./fake-email-v2:/app:ro
+    environment:
+      PORT: "4001"
+      # Demo key only. A real key would come from a .env file that is never committed (C-T2).
+      EMAIL_V2_API_KEY: ${EMAIL_V2_API_KEY:-demo-key-v2}
+    ports:
+      - "127.0.0.1:4001:4001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4001/health || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   db-data:

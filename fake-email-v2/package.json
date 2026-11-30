@@ -1,0 +1,6 @@
+{
+  "name": "fake-email-v2",
+  "private": true,
+  "description": "Second fake email provider with a different API, for the QA-06 modifiability exercise",
+  "type": "commonjs"
+}
