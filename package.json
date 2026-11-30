@@ -14,7 +14,9 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",
     "check:arch": "depcruise api/src --config .dependency-cruiser.js",
+    "qa:01": "tsx qa/qa01-performance.ts",
     "qa:02": "tsx qa/qa02-concurrency.ts",
+    "qa:03": "tsx qa/qa03-security.ts",
     "qa:04": "tsx qa/qa04-email-outage.ts"
   },
   "dependencies": {

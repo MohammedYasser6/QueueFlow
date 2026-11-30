@@ -38,6 +38,8 @@ export interface Counter {
 
 export interface UserRepository {
   findUserByUsername(username: string): Promise<UserWithPasswordHash | null>;
+  findUserById(userId: number): Promise<User | null>;
+  updateUserRole(userId: number, role: Role): Promise<User>;
 }
 
 export interface SessionRepository {

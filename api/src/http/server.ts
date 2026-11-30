@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
+import type { AdminService } from '../application/adminService';
 import type { AuthService } from '../application/authService';
 import type { CounterService } from '../application/counterService';
 import type { QueueService } from '../application/queueService';
@@ -14,6 +15,7 @@ import { handleError } from './errorHandler';
 import { registerAuthRoutes } from './routes/authRoutes';
 import { registerCounterRoutes } from './routes/counterRoutes';
 import { registerTicketRoutes } from './routes/ticketRoutes';
+import { registerUserRoutes } from './routes/userRoutes';
 
 // Which tactics are switched on. Always on/outbox in normal use; the QA scripts read it from
 // /health to be sure they are testing the mode they think they are testing.
@@ -27,6 +29,7 @@ export interface ServerDependencies {
   auth: AuthService;
   queue: QueueService;
   counters: CounterService;
+  admin: AdminService;
   cookieSecure: boolean;
   logger?: boolean;
   runMode?: RunMode;
@@ -59,6 +62,7 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
   registerAuthRoutes(server, { auth: deps.auth, cookieSecure: deps.cookieSecure });
   registerTicketRoutes(server, { auth: deps.auth, queue: deps.queue });
   registerCounterRoutes(server, { auth: deps.auth, counters: deps.counters });
+  registerUserRoutes(server, { auth: deps.auth, admin: deps.admin });
 
   return server;
 }

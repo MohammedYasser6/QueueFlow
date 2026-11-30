@@ -8,6 +8,7 @@ import type {
   OfficeRepository,
   OutboxRepository,
   PendingAlert,
+  Role,
   SendResult,
   PasswordChecker,
   SessionRepository,
@@ -207,6 +208,19 @@ export class InMemoryUserRepository implements UserRepository {
 
   async findUserByUsername(username: string) {
     return this.users.find((u) => u.username === username) ?? null;
+  }
+
+  async findUserById(userId: number) {
+    const found = this.users.find((u) => u.id === userId);
+    if (!found) return null;
+    const { passwordHash: _hidden, ...user } = found;
+    return user;
+  }
+
+  async updateUserRole(userId: number, role: Role) {
+    const found = this.users.find((u) => u.id === userId)!;
+    found.role = role;
+    return (await this.findUserById(userId))!;
   }
 }
 

@@ -29,6 +29,32 @@ export class NotYourCounterError extends Error {
   }
 }
 
+// [QA-03] Why: second line of defence. The route already allows managers only; the service
+// checks again so the rule still holds if a route is ever wired wrongly.
+export class NotAllowedError extends Error {
+  readonly code = 'FORBIDDEN';
+
+  constructor() {
+    super('You are not allowed to do this');
+  }
+}
+
+export class UserNotFoundError extends Error {
+  readonly code = 'USER_NOT_FOUND';
+
+  constructor() {
+    super('User not found');
+  }
+}
+
+export class InvalidRoleChangeError extends Error {
+  readonly code = 'INVALID_ROLE_CHANGE';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
 export class NoActiveTicketError extends Error {
   readonly code = 'NO_ACTIVE_TICKET';
 

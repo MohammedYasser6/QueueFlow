@@ -6,14 +6,21 @@ import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 // Error codes raised by the domain and application layers, and the HTTP status for each.
 const STATUS_BY_CODE: Record<string, number> = {
   INVALID_CREDENTIALS: 401,
+  FORBIDDEN: 403,
   NOT_YOUR_COUNTER: 403,
   TICKET_NOT_FOUND: 404,
   NO_ACTIVE_TICKET: 404,
+  USER_NOT_FOUND: 404,
   INVALID_TRANSITION: 409,
+  INVALID_ROLE_CHANGE: 409,
   ENTRY_CLOSED: 409,
   COUNTER_BUSY: 409,
   COUNTER_INACTIVE: 409,
 };
+
+// Denials decided inside the services (ownership / counter checks). The middleware logs the
+// 401/403 it decides itself; these are logged here so EVERY denial leaves a trace.
+const SERVICE_DENIAL_CODES = ['FORBIDDEN', 'NOT_YOUR_COUNTER', 'TICKET_NOT_FOUND'];
 
 // Errors from the pg driver when PostgreSQL cannot be reached.
 const DATABASE_DOWN_CODES = ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', '57P01', '57P03'];
@@ -27,6 +34,10 @@ export function handleError(error: FastifyError, request: FastifyRequest, reply:
 
   const knownStatus = STATUS_BY_CODE[code];
   if (knownStatus) {
+    if (SERVICE_DENIAL_CODES.includes(code)) {
+      // [QA-03] Why: log who was denied what, without request body, cookie or other users' data.
+      request.log.warn({ event: 'access_denied', reason: code, userId: request.user?.id, method: request.method, url: request.url });
+    }
     return sendError(reply, knownStatus, code, error.message);
   }
   if (error.validation) {

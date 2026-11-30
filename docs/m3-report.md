@@ -9,6 +9,34 @@ _Draft. The full report (QA results, mapping table, ADRs, test instructions) is 
 | FR-05 cancel own WAITING ticket | Added to the prototype (it was "Next" in the design). Implemented as a compare-and-set update (`UPDATE ... WHERE status = 'WAITING'`). Cancelling another student's ticket returns 404. | QA-02 needs cancel/call races and QA-03 needs "cancel another student's ticket" as a negative case. |
 | FR-02 `GET /api/queue` | Left out of the prototype. | Not one of the six core use cases. The QA-01 load test uses `GET /api/tickets/me` as its read request instead. |
 | `GET /api/counters/me` | Added (not in the design's API table). Read-only: the employee's counter, its current ticket and the waiting count. | The employee page needs this to show what to do next. It changes no state. |
+| FR-11 `PUT /api/users/{id}/role` (minimal) | Added: manager only; can move an account between STUDENT and EMPLOYEE; can never create or change a manager. No UI. | QA-03 tests "role change by a non-manager"; without the route that case would prove nothing. |
+
+## QA-01 Performance and status freshness (draft)
+
+Measured 2026-11-30 with `npm run qa:01` (k6 `grafana/k6:1.0.0` in a container on the compose network).
+Everything ran on one laptop with Docker Desktop, so k6, API, worker and database shared the same CPU.
+100 QA-only student accounts were signed in (100 concurrent sessions); the read request is
+`GET /api/tickets/me` because FR-02 `GET /api/queue` is not in the prototype.
+
+| Metric | Target | Scenario load: 20 reads/s + 5 writes/s, 10 min | Real polling: 100 users every 3 s = 33.3 reads/s + 5 writes/s, 10 min |
+|---|---|---|---|
+| p95 read latency | <= 2 s | **4.9 ms** PASS | **5.6 ms** PASS |
+| p95 write latency | <= 2 s | **10.6 ms** PASS | **11.7 ms** PASS |
+| Unexpected server errors (5xx / no answer) | < 1 % | **0 of 15,003** PASS | **0 of 23,003** PASS |
+| Freshness = 3 s poll + p95 read (calculated) | <= 5 s | **3.00 s** PASS | **3.01 s** PASS |
+| Achieved rates | - | 20.0 reads/s, 5.0 writes/s | 33.3 reads/s, 5.0 writes/s |
+| p99 / max read latency | - | 5.8 / 43.7 ms | 7.4 / 45.8 ms |
+| p99 / max write latency | - | 12.8 / 48.0 ms | 17.2 / 128.6 ms |
+| Dropped iterations (k6 could not keep the rate) | - | 0 | 0 |
+
+Files: `qa/results/qa01-2026-11-30T00-14-27.md`, `qa/results/qa01-realistic-polling-2026-11-30T00-24-42.md`.
+
+Interpretation: both loads are far inside the targets. The second run answers the ADR-004 concern
+directly: polling every 3 s really produces 33.3 reads/s (above the scenario's 20 reads/s budget), and the
+API still answers with a p95 of 5.6 ms, so polling is acceptable for the prototype (ADR-008).
+Limitations: freshness is calculated (poll interval + p95 read), not measured per status change, because
+SSE is deferred; a laptop with no network between client and server gives lower latencies than a real
+deployment over the internet would.
 
 ## QA-02 Reliability and data consistency (draft)
 
@@ -29,6 +57,26 @@ was run with the tactics switched off to show that the tactics are what make it 
 Race mix in the normal run: the cancel won 658 races and the call-next 342, so both orders were exercised.
 Files: `qa/results/qa02-2026-11-29T23-31-38.md`, `qa02-unsafe-2026-11-29T23-34-02.md`,
 `qa02-unsafe-no-indexes-2026-11-29T23-36-38.md` (plus raw CSVs per round).
+
+## QA-03 Security and privacy (draft)
+
+Measured 2026-11-30 with `npm run qa:03` (file `qa/results/qa03-2026-11-29T23-59-25.md`, per-case CSV alongside).
+
+| Metric | Target | Measured | Result |
+|---|---|---|---|
+| Negative cases denied with the expected 401/403/404 | 30 of 30 | 30 of 30 | PASS |
+| Responses containing another student's data | 0 | 0 | PASS |
+| Unauthorised state changes (database fingerprint before/after) | 0 | 0 | PASS |
+| Denials found in the API log by request id | 28 of 28 | 28 of 28 | PASS |
+| Log lines containing a session id, password or email | 0 | 0 | PASS |
+
+Cases by group: no identity 10 (401), missing CSRF header 2 (403), wrong role 7 (403), role change by
+non-manager 3 (403), other students' tickets 4 (404), other counters 4 (403). The two cases that are not
+access denials (wrong password, "my ticket" without a ticket) are not expected in the denial log.
+Positive control: the manager can change a role, so the 403s are not caused by a broken route.
+
+No `--unsafe` mode for QA-03, on purpose: turning authorisation off would need a switch inside the real
+security code (middleware or services), and a forgotten switch there would be a real vulnerability.
 
 ## QA-04 Availability and recoverability (draft)
 

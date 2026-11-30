@@ -12,6 +12,7 @@ import { PostgresSessionRepository } from '../adapters/postgres/sessionRepositor
 import { PostgresTicketRepository } from '../adapters/postgres/ticketRepository';
 import { PostgresUserRepository } from '../adapters/postgres/userRepository';
 import { BcryptPasswordChecker } from '../adapters/security/bcryptPasswordChecker';
+import { AdminService } from '../application/adminService';
 import { AuthService } from '../application/authService';
 import { CounterService } from '../application/counterService';
 import { QueueService } from '../application/queueService';
@@ -38,11 +39,9 @@ async function startServer(): Promise<void> {
     emailMode: process.env.EMAIL_MODE === 'inline' ? 'inline' : 'outbox',
   };
 
-  const auth = new AuthService(
-    new PostgresUserRepository(pool),
-    new PostgresSessionRepository(pool),
-    new BcryptPasswordChecker(),
-  );
+  const users = new PostgresUserRepository(pool);
+  const auth = new AuthService(users, new PostgresSessionRepository(pool), new BcryptPasswordChecker());
+  const admin = new AdminService(users);
   const tickets = createTicketRepository(pool, mode);
   const queue = new QueueService(tickets, new PostgresOfficeRepository(pool));
   const counters = new CounterService(tickets, new PostgresCounterRepository(pool));
@@ -52,6 +51,7 @@ async function startServer(): Promise<void> {
     auth,
     queue,
     counters,
+    admin,
     // Demo/LAN setting only. Production must run behind HTTPS with COOKIE_SECURE=true.
     cookieSecure: process.env.COOKIE_SECURE === 'true',
     runMode: mode,

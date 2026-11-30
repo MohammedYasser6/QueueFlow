@@ -9,6 +9,7 @@ import { PostgresSessionRepository } from '../../src/adapters/postgres/sessionRe
 import { PostgresTicketRepository } from '../../src/adapters/postgres/ticketRepository';
 import { PostgresUserRepository } from '../../src/adapters/postgres/userRepository';
 import { BcryptPasswordChecker } from '../../src/adapters/security/bcryptPasswordChecker';
+import { AdminService } from '../../src/application/adminService';
 import { AuthService } from '../../src/application/authService';
 import { CounterService } from '../../src/application/counterService';
 import { QueueService } from '../../src/application/queueService';
@@ -31,9 +32,11 @@ export function createTestPool(): pg.Pool {
 
 export function createServices(pool: pg.Pool) {
   const tickets = new PostgresTicketRepository(pool);
+  const users = new PostgresUserRepository(pool);
   return {
     tickets,
-    auth: new AuthService(new PostgresUserRepository(pool), new PostgresSessionRepository(pool), new BcryptPasswordChecker()),
+    admin: new AdminService(users),
+    auth: new AuthService(users, new PostgresSessionRepository(pool), new BcryptPasswordChecker()),
     queue: new QueueService(tickets, new PostgresOfficeRepository(pool)),
     counters: new CounterService(tickets, new PostgresCounterRepository(pool)),
   };
@@ -46,6 +49,7 @@ export function buildTestApp(pool: pg.Pool): FastifyInstance {
     auth: services.auth,
     queue: services.queue,
     counters: services.counters,
+    admin: services.admin,
     cookieSecure: false,
     logger: false,
   });

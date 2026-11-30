@@ -9,8 +9,21 @@ export interface ApiResult {
   ms: number;
 }
 
-async function request(method: string, path: string, cookie?: string, body?: unknown): Promise<ApiResult> {
-  const headers: Record<string, string> = { 'X-Requested-With': 'QueueFlow' };
+export interface RequestOptions {
+  cookie?: string; // full cookie header, e.g. "qf_session=abc"
+  csrfHeader?: boolean; // default true; QA-03 sends requests without it on purpose
+  body?: unknown;
+}
+
+function request(method: string, path: string, cookie?: string, body?: unknown): Promise<ApiResult> {
+  return sendRequest(method, path, { cookie, body });
+}
+
+// Any request, including deliberately broken ones (no cookie, forged cookie, no CSRF header).
+export async function sendRequest(method: string, path: string, options: RequestOptions = {}): Promise<ApiResult> {
+  const { cookie, body } = options;
+  const headers: Record<string, string> = {};
+  if (options.csrfHeader !== false) headers['X-Requested-With'] = 'QueueFlow';
   if (cookie) headers.cookie = cookie;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
@@ -53,6 +66,26 @@ export class ApiSession {
       throw new Error(`login as ${username} failed with ${response.status}`);
     }
     return new ApiSession(username, sessionCookie.split(';')[0]);
+  }
+
+  // "qf_session=<id>": the cookie header this session sends.
+  get cookieHeader(): string {
+    return this.cookie;
+  }
+
+  // The session id alone (the value stored in the sessions table).
+  get sessionId(): string {
+    return this.cookie.split('=')[1];
+  }
+
+  logout() {
+    return request('POST', '/api/auth/logout', this.cookie);
+  }
+  counterOverview() {
+    return request('GET', '/api/counters/me', this.cookie);
+  }
+  changeRole(userId: number, role: string) {
+    return request('PUT', `/api/users/${userId}/role`, this.cookie, { role });
   }
 
   join() {
