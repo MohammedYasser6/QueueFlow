@@ -67,7 +67,7 @@ To start again from an empty database: `docker compose down -v`, then `docker co
 | `student1` … `student5` | `student123` | Student |
 | `employee1` | `employee123` | Employee at Counter 1 |
 | `employee2` | `employee123` | Employee at Counter 2 |
-| `manager` | `manager123` | Manager (API only: role changes) |
+| `manager` | `manager123` | Manager: opens/closes the queue, pauses counters, manages staff |
 
 ### Try the flow
 
@@ -76,6 +76,8 @@ To start again from an empty database: `docker compose down -v`, then `docker co
    student page turns green: "It's your turn! Please go to Counter 1 now."
 3. The email appears in the `fake-email` log: `docker compose logs fake-email`.
 4. On the employee page press **Start service**, then **Complete**.
+5. Sign in as `manager` and press **Close the queue**; a student without a ticket can no longer join.
+   Open it again afterwards.
 
 ## Tests
 
@@ -115,7 +117,7 @@ api/src/
   adapters/      postgres/ repositories, email/ HttpEmailSender, security/ bcrypt
   http/          routes/, authMiddleware, errorHandler, server, startServer (API entry point)
   worker/        notificationWorker, startWorker (worker entry point)
-api/public/      login.html, student.html, employee.html, app.js, style.css
+api/public/      login.html, student.html, employee.html, manager.html, app.js, style.css
 api/test/        unit/, contract/, integration/
 db/              schema.sql, seed.sql
 fake-email/      demo email provider (v1)

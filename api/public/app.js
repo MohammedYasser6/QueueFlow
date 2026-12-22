@@ -31,7 +31,8 @@ function setText(elementId, text) {
 }
 
 function pageForRole(role) {
-  return role === 'STUDENT' ? '/student.html' : '/employee.html';
+  const pages = { STUDENT: '/student.html', EMPLOYEE: '/employee.html', MANAGER: '/manager.html' };
+  return pages[role];
 }
 
 async function signOut() {
@@ -172,7 +173,8 @@ const STATUS_TEXT = { CALLED: 'Called - waiting for the student', IN_SERVICE: 'I
 // The one big button changes with the state: Call next -> Start service -> Complete.
 function showEmployeeAction(counter, ticket) {
   const button = document.getElementById('action-button');
-  if (!counter || !counter.active) {
+  // A paused counter cannot call next, but must still finish the ticket it already has.
+  if (!counter || (!counter.active && !ticket)) {
     button.hidden = true;
     return;
   }
@@ -248,7 +250,7 @@ async function runEmployeeAction() {
 
 async function initEmployeePage() {
   const me = await callApi('GET', '/api/auth/me');
-  if (me.status !== 200 || me.data.user.role === 'STUDENT') {
+  if (me.status !== 200 || me.data.user.role !== 'EMPLOYEE') {
     window.location.href = '/login.html';
     return;
   }
@@ -258,4 +260,129 @@ async function initEmployeePage() {
 
   await refreshCounter();
   setInterval(refreshCounter, POLL_INTERVAL_MS);
+}
+
+// ---------- Manager page ----------
+
+let shownOffice = ''; // the overview now on screen, so unchanged data is not drawn again
+
+function createButton(text, className, onClick) {
+  const button = document.createElement('button');
+  button.textContent = text;
+  button.className = className;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function createText(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function showEntry(entryOpen) {
+  setText('entry-status', entryOpen ? 'Queue is open' : 'Queue is closed');
+  setText('entry-detail', entryOpen ? 'Students can join.' : 'Nobody new can join. Students already waiting keep their place.');
+  const button = document.getElementById('entry-button');
+  button.textContent = entryOpen ? 'Close the queue' : 'Open the queue';
+  button.onclick = () => runManagerAction('PUT', '/api/office/entry', { entryOpen: !entryOpen });
+}
+
+// The drop-down that decides who works at a counter.
+function createEmployeeSelect(counter, users) {
+  const select = document.createElement('select');
+  select.id = `employee-for-counter-${counter.id}`;
+  select.add(new Option('Nobody', ''));
+  for (const user of users.filter((u) => u.role === 'EMPLOYEE')) {
+    select.add(new Option(user.username, String(user.id)));
+  }
+  select.value = counter.employeeId === null ? '' : String(counter.employeeId);
+  select.addEventListener('change', () => {
+    const employeeId = select.value === '' ? null : Number(select.value);
+    select.blur(); // lets the next refresh draw the new state
+    runManagerAction('PATCH', `/api/counters/${counter.id}`, { employeeId });
+  });
+  return select;
+}
+
+function createCounterCard(counter, users) {
+  const card = createText('section', 'card', '');
+  card.append(createText('p', 'status', `${counter.name}: ${counter.active ? 'active' : 'paused'}`));
+  const serving = counter.currentTicketNumber === null ? 'No ticket right now.' : `Serving ticket #${counter.currentTicketNumber}.`;
+  card.append(createText('p', 'detail', serving));
+
+  const label = createText('label', '', 'Employee');
+  label.htmlFor = `employee-for-counter-${counter.id}`;
+  card.append(label, createEmployeeSelect(counter, users));
+
+  const change = () => runManagerAction('PATCH', `/api/counters/${counter.id}`, { active: !counter.active });
+  card.append(createButton(counter.active ? 'Pause counter' : 'Activate counter', counter.active ? 'secondary' : 'primary', change));
+  return card;
+}
+
+function createUserRow(user) {
+  const row = createText('div', 'user-row', '');
+  row.append(createText('span', '', `${user.username} (${user.role.toLowerCase()})`));
+  if (user.role !== 'MANAGER') {
+    const newRole = user.role === 'STUDENT' ? 'EMPLOYEE' : 'STUDENT';
+    const change = () => runManagerAction('PUT', `/api/users/${user.id}/role`, { role: newRole });
+    row.append(createButton(`Make ${newRole.toLowerCase()}`, 'link', change));
+  }
+  return row;
+}
+
+function showOffice(office) {
+  setText('waiting-count', String(office.waitingCount));
+  showEntry(office.entryOpen);
+  const newOffice = JSON.stringify(office);
+  // Do not redraw the lists while the manager has a drop-down open, or it would close under their finger.
+  if (newOffice === shownOffice || document.activeElement.tagName === 'SELECT') {
+    return;
+  }
+  shownOffice = newOffice;
+  document.getElementById('counter-list').replaceChildren(...office.counters.map((c) => createCounterCard(c, office.users)));
+  document.getElementById('user-list').replaceChildren(...office.users.map(createUserRow));
+}
+
+async function refreshOffice() {
+  try {
+    const result = await callApi('GET', '/api/office');
+    if (result.status === 401) {
+      window.location.href = '/login.html';
+      return;
+    }
+    if (result.status !== 200) {
+      markFresh(false);
+      return;
+    }
+    showOffice(result.data);
+    markFresh(true);
+  } catch {
+    markFresh(false);
+  }
+}
+
+async function runManagerAction(method, path, body) {
+  setText('manager-message', '');
+  const result = await callApi(method, path, body);
+  if (result.status >= 400) {
+    const message = result.data && result.data.error ? result.data.error.message : 'Action failed.';
+    setText('manager-message', message);
+    shownOffice = ''; // draw again, so a refused drop-down choice jumps back
+  }
+  await refreshOffice();
+}
+
+async function initManagerPage() {
+  const me = await callApi('GET', '/api/auth/me');
+  if (me.status !== 200 || me.data.user.role !== 'MANAGER') {
+    window.location.href = '/login.html';
+    return;
+  }
+  setText('username', me.data.user.username);
+  document.getElementById('logout-button').addEventListener('click', signOut);
+
+  await refreshOffice();
+  setInterval(refreshOffice, POLL_INTERVAL_MS);
 }

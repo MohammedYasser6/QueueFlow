@@ -47,6 +47,22 @@ export class UserNotFoundError extends Error {
   }
 }
 
+export class CounterNotFoundError extends Error {
+  readonly code = 'COUNTER_NOT_FOUND';
+
+  constructor() {
+    super('Counter not found');
+  }
+}
+
+export class InvalidAssignmentError extends Error {
+  readonly code = 'INVALID_ASSIGNMENT';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
 export class InvalidRoleChangeError extends Error {
   readonly code = 'INVALID_ROLE_CHANGE';
 

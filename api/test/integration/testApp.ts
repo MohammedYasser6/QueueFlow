@@ -24,6 +24,7 @@ export const USERS = {
   student3: { id: 3, password: 'student123' },
   employee1: { id: 6, password: 'employee123' },
   employee2: { id: 7, password: 'employee123' },
+  manager: { id: 8, password: 'manager123' },
 } as const;
 
 export function createTestPool(): pg.Pool {
@@ -33,12 +34,14 @@ export function createTestPool(): pg.Pool {
 export function createServices(pool: pg.Pool) {
   const tickets = new PostgresTicketRepository(pool);
   const users = new PostgresUserRepository(pool);
+  const office = new PostgresOfficeRepository(pool);
+  const counterRepository = new PostgresCounterRepository(pool);
   return {
     tickets,
-    admin: new AdminService(users),
+    admin: new AdminService(users, office, counterRepository, tickets),
     auth: new AuthService(users, new PostgresSessionRepository(pool), new BcryptPasswordChecker()),
-    queue: new QueueService(tickets, new PostgresOfficeRepository(pool)),
-    counters: new CounterService(tickets, new PostgresCounterRepository(pool)),
+    queue: new QueueService(tickets, office),
+    counters: new CounterService(tickets, counterRepository),
   };
 }
 
@@ -59,7 +62,9 @@ export function buildTestApp(pool: pg.Pool): FastifyInstance {
 export async function resetQueue(pool: pg.Pool): Promise<void> {
   await pool.query(`TRUNCATE notification_outbox, tickets, sessions`);
   await pool.query(`UPDATE office_settings SET entry_open = TRUE, next_ticket_number = 1`);
-  await pool.query(`UPDATE counters SET active = TRUE`);
+  await pool.query(`UPDATE counters SET active = TRUE, employee_id = NULL`);
+  await pool.query(`UPDATE counters SET employee_id = CASE id WHEN 1 THEN 6 ELSE 7 END`);
+  await pool.query(`UPDATE users SET role = 'STUDENT' WHERE username LIKE 'student%'`);
 }
 
 // Signs in through the real login route and returns the session cookie for later requests.

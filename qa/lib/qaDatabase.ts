@@ -15,7 +15,14 @@ export function createQaPool(): pg.Pool {
 export async function resetQueueData(pool: pg.Pool): Promise<void> {
   await pool.query(`TRUNCATE notification_outbox, tickets, sessions`);
   await pool.query(`UPDATE office_settings SET entry_open = TRUE, next_ticket_number = 1`);
-  await pool.query(`UPDATE counters SET active = TRUE`);
+  // The manager page can change roles and counter assignments, so put the seeded ones back too.
+  await pool.query(`UPDATE users SET role = 'STUDENT' WHERE username LIKE 'student%'`);
+  await pool.query(`UPDATE users SET role = 'EMPLOYEE' WHERE username LIKE 'employee%'`);
+  await pool.query(`UPDATE counters SET active = TRUE, employee_id = NULL`);
+  await pool.query(
+    `UPDATE counters
+        SET employee_id = (SELECT u.id FROM users u WHERE u.username = 'employee' || counters.id)`,
+  );
   await fetch(`${FAKE_EMAIL_URL}/admin/reset`, { method: 'POST' });
 }
 

@@ -3,7 +3,7 @@
 CSE4203 Principles of Software Architecture, AASTMT. Team: Mohammed Yasser, Kareem Mohammed.
 Design source: [`docs/QueueFlow.pdf`](QueueFlow.pdf) (requirements, quality scenarios QA-01..QA-06, views, ADR-001..006).
 
-All numbers in this report were measured on 2026-11-30 by the scripts named next to them, on one laptop
+All quality-scenario numbers in this report were measured on 2026-11-30, before the manager page (FR-09, FR-11) was added, by the scripts named next to them, on one laptop
 (Windows 10, Docker Desktop, Docker 29.6.1), with the whole system started by `docker compose up`.
 Every result file named below is in [`qa/results/`](../qa/results/). Charts are generated from those files
 by `npm run report:charts`; none are drawn by hand. Two scenarios (QA-05, QA-06) are run by people and
@@ -36,8 +36,9 @@ It starts with one command (`docker compose up`) and ships demo accounts.
 | FR-07 start and complete service | Must, Core | Done |
 | FR-10 email when called, with retries | Must, Core | Done (outbox + worker + fake provider) |
 | FR-05 cancel own WAITING ticket | Must, Next | Added because QA-02 and QA-03 need it |
-| FR-11 manager changes a role | Must, seed script | Minimal API route added because QA-03 needs it |
-| FR-02, FR-08, FR-09, FR-12..14 | | Not built (see scope changes, section 5) |
+| FR-09 open/close entry, pause/activate counters | Must, Next | Done (manager page) |
+| FR-11 grant/revoke employee access, assign employees to counters | Must, seed script | Done (manager page) |
+| FR-02, FR-08, FR-12..14 | | Not built (see scope changes, section 5) |
 
 Containers: `db` (PostgreSQL 16), `api` (Fastify, serves the pages too), `worker` (notification worker,
 same image), `fake-email` (demo email provider with a failure switch), `fake-email-v2` (second provider
@@ -53,8 +54,8 @@ The names are those of the component view (design section 5.2) and the container
 
 | Design element | Layer | Folder / file | Main functions or classes |
 |---|---|---|---|
-| Web SPA (now plain pages, ADR-007) | browser | `api/public/` (`login.html`, `student.html`, `employee.html`, `app.js`, `style.css`) | `callApi`, `initStudentPage`, `initEmployeePage` |
-| REST controllers | http | `api/src/http/routes/` (`authRoutes.ts`, `ticketRoutes.ts`, `counterRoutes.ts`, `userRoutes.ts`) | `register…Routes` |
+| Web SPA (now plain pages, ADR-007) | browser | `api/public/` (`login.html`, `student.html`, `employee.html`, `manager.html`, `app.js`, `style.css`) | `callApi`, `initStudentPage`, `initEmployeePage`, `initManagerPage` |
+| REST controllers | http | `api/src/http/routes/` (`authRoutes.ts`, `ticketRoutes.ts`, `counterRoutes.ts`, `userRoutes.ts`, `officeRoutes.ts`) | `register…Routes` |
 | Auth and role check | http | `api/src/http/authMiddleware.ts` | `requireRole`, `requireCsrfHeader` |
 | Error format (design 6.2) | http | `api/src/http/errorHandler.ts` | `handleError`, `sendError` |
 | Web server and wiring | http | `api/src/http/server.ts`, `startServer.ts` | `buildServer`, `startServer` |
@@ -87,7 +88,7 @@ The layer rules of the design are checked by **dependency-cruiser** (`npm run ch
 | `only-start-files-use-adapters` | Inside `http/` and `worker/`, only `startServer.ts` and `startWorker.ts` may import adapters (wiring). |
 | `no-circular`, `no-unresolvable` | No import cycles; every import resolves. |
 
-Result on the current code: **no violations (35 modules, 92 dependencies)**.
+Result on the current code: **no violations (36 modules, 97 dependencies)**.
 
 **The rules were tested against deliberate violations.** Five forbidden imports were added on purpose, the
 check was run, and the files were restored with `git checkout`:
@@ -366,10 +367,12 @@ All in [`docs/adr/`](adr/), in the same format as ADR-001..006.
 | Item | Change | Reason |
 |---|---|---|
 | FR-05 cancel own WAITING ticket | Added (was "Next"). Compare-and-set update; cancelling another student's ticket returns 404. | QA-02 needs cancel/call races and QA-03 needs "cancel another student's ticket". |
-| FR-11 `PUT /api/users/{id}/role` (minimal) | Added: manager only; STUDENT ↔ EMPLOYEE only; never creates or changes a manager; no UI. | QA-03 tests "role change by a non-manager"; without the route that case would prove nothing. |
+| FR-09 `PUT /api/office/entry`, `PATCH /api/counters/{id}` | Added with a manager page. Closing entry refuses new joins and keeps existing tickets. A paused counter cannot call next but can finish its current ticket. | "Must" requirement; built after the six core use cases were finished. |
+| FR-11 `PUT /api/users/{id}/role`, `PATCH /api/counters/{id}` | Added: manager only; STUDENT ↔ EMPLOYEE only; never creates or changes a manager. One employee per counter; an employee must leave the counter before losing the role; a counter serving a ticket cannot be left without an employee. | "Must" requirement; QA-03 also tests "role change by a non-manager". |
+| `GET /api/office` | Added (not in the design's API table). Read-only, manager only: entry state, waiting count, counters, people (no email addresses). | The manager page needs it. It changes no state. |
 | `GET /api/counters/me` | Added (not in the design's API table). Read-only. | The employee page needs the counter, its current ticket and the waiting count. |
 | FR-02 `GET /api/queue` | Not built. | Not one of the six core use cases; QA-01 uses `GET /api/tickets/me` as its read request. |
-| FR-08, FR-09, FR-12..14 | Not built. | Outside the six core use cases the team chose for the prototype (design C-O1: Must requirements first). |
+| FR-08, FR-12..14 | Not built. | FR-08 (no-show) is still open: a student who does not come keeps the counter busy until the employee starts and completes the ticket. FR-12..14 are optional or excluded in the design. |
 | SSE stream `GET /api/stream` | Not built. | ADR-008. |
 
 ---
@@ -380,8 +383,8 @@ Prerequisites: Docker Desktop and Node.js 22 or newer. Run `npm install` once.
 
 | Command | What it runs | Needs | Current result |
 |---|---|---|---|
-| `npm test` | 54 unit tests (domain rules; services with in-memory ports; worker; retry policy) + 6 EmailPort contract tests | nothing | 60 passed |
-| `npm run test:integration` | 11 tests across all layers on real PostgreSQL (separate database `queueflow_test`): full ticket life cycle over HTTP, real concurrency (duplicate joins, paired calls, cancel/call races, index safety net), worker with the real outbox | `docker compose up -d db` | 11 passed |
+| `npm test` | 61 unit tests (domain rules; services with in-memory ports; worker; retry policy) + 6 EmailPort contract tests | nothing | 67 passed |
+| `npm run test:integration` | 16 tests across all layers on real PostgreSQL (separate database `queueflow_test`): full ticket life cycle over HTTP, real concurrency (duplicate joins, paired calls, cancel/call races, index safety net), worker with the real outbox, manager actions and their refusals | `docker compose up -d db` | 16 passed |
 | `npm run check:arch` | dependency-cruiser layer rules | nothing | 0 violations |
 | `npm run typecheck` | TypeScript, including tests and QA scripts | nothing | 0 errors |
 | `npm run qa:01` … `qa:04` | QA scenarios (section 4); `-- --short`, `-- --unsafe`, `-- --minutes 1` for demos | `docker compose up -d` | see section 4 |

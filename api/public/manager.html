@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Manager page: open or close entry and pause counters (FR-09), staff and assignments (FR-11).
+     Layer: browser UI. Refreshes by polling every 3 s (ADR-008). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QueueFlow - Manager</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="top-bar">
+      <span>Signed in as <strong id="username"></strong></span>
+      <button id="logout-button" class="link">Sign out</button>
+    </header>
+
+    <h1>Manage the office</h1>
+    <p class="subtitle"><strong id="waiting-count">0</strong> waiting in the queue</p>
+    <p id="manager-message" class="message" role="alert"></p>
+
+    <section class="card">
+      <p class="label">New students</p>
+      <p id="entry-status" class="status"></p>
+      <p id="entry-detail" class="detail"></p>
+      <button id="entry-button" class="primary"></button>
+    </section>
+
+    <h2>Counters</h2>
+    <div id="counter-list"></div>
+
+    <h2>People</h2>
+    <p class="subtitle">Employees can be assigned to a counter. Students can join the queue.</p>
+    <div id="user-list" class="card"></div>
+
+    <p class="updated">
+      <span id="stale-label" class="stale" hidden>Connection problem - information may be out of date</span>
+      <span id="last-updated"></span>
+    </p>
+  </main>
+  <script src="/app.js"></script>
+  <script>initManagerPage();</script>
+</body>
+</html>

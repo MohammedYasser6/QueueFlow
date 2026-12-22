@@ -41,10 +41,12 @@ async function startServer(): Promise<void> {
 
   const users = new PostgresUserRepository(pool);
   const auth = new AuthService(users, new PostgresSessionRepository(pool), new BcryptPasswordChecker());
-  const admin = new AdminService(users);
   const tickets = createTicketRepository(pool, mode);
-  const queue = new QueueService(tickets, new PostgresOfficeRepository(pool));
-  const counters = new CounterService(tickets, new PostgresCounterRepository(pool));
+  const officeRepository = new PostgresOfficeRepository(pool);
+  const counterRepository = new PostgresCounterRepository(pool);
+  const queue = new QueueService(tickets, officeRepository);
+  const counters = new CounterService(tickets, counterRepository);
+  const admin = new AdminService(users, officeRepository, counterRepository, tickets);
 
   const server = buildServer({
     isDatabaseReachable: () => isDatabaseReachable(pool),

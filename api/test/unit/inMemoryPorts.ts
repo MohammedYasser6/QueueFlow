@@ -193,12 +193,36 @@ export class InMemoryCounterRepository implements CounterRepository {
   async findCounterForEmployee(employeeId: number) {
     return this.counters.find((c) => c.employeeId === employeeId) ?? null;
   }
+
+  async listCounters() {
+    return this.counters;
+  }
+
+  async setCounterActive(counterId: number, active: boolean) {
+    const counter = await this.findCounterById(counterId);
+    if (counter) counter.active = active;
+    return counter;
+  }
+
+  // Mimics the unique index: one employee can only work at one counter.
+  async assignEmployee(counterId: number, employeeId: number | null) {
+    const other = this.counters.find((c) => employeeId !== null && c.employeeId === employeeId);
+    if (other && other.id !== counterId) return null;
+    const counter = await this.findCounterById(counterId);
+    if (counter) counter.employeeId = employeeId;
+    return counter;
+  }
 }
 
 export class InMemoryOfficeRepository implements OfficeRepository {
   constructor(public state: OfficeState = { entryOpen: true }) {}
 
   async getOfficeSettings() {
+    return this.state;
+  }
+
+  async setEntryOpen(entryOpen: boolean) {
+    this.state = { entryOpen };
     return this.state;
   }
 }
@@ -215,6 +239,10 @@ export class InMemoryUserRepository implements UserRepository {
     if (!found) return null;
     const { passwordHash: _hidden, ...user } = found;
     return user;
+  }
+
+  async listUsers() {
+    return this.users.map(({ passwordHash: _hidden, ...user }) => user);
   }
 
   async updateUserRole(userId: number, role: Role) {

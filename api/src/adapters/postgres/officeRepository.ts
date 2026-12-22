@@ -15,4 +15,15 @@ export class PostgresOfficeRepository implements OfficeRepository {
     );
     return { entryOpen: result.rows[0].entry_open };
   }
+
+  async setEntryOpen(entryOpen: boolean): Promise<OfficeState> {
+    const result = await this.pool.query(
+      `UPDATE office_settings
+          SET entry_open = $1
+        WHERE id = 1
+        RETURNING entry_open`,
+      [entryOpen],
+    );
+    return { entryOpen: result.rows[0].entry_open };
+  }
 }

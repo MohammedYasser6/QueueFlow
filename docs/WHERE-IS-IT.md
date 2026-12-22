@@ -15,7 +15,11 @@ Every tactic is also tagged in the code; search for the tag (for example `[QA-02
 | FR-07 start / complete | `counterRoutes.ts` `POST /api/tickets/:id/start`, `/complete` | `counterService.ts` `startService`, `completeService` | `ticketRepository.ts` `startCalledTicket`, `completeInServiceTicket` |
 | Employee page overview | `counterRoutes.ts` `GET /api/counters/me` | `counterService.ts` `getMyCounterOverview` | `ticketRepository.ts` `findActiveTicketForCounter`, `countWaitingTickets`; `counterRepository.ts` |
 | FR-10 email when called | (no route: worker process) | `worker/notificationWorker.ts` `sendPendingAlerts`, `processAlert` | `outboxRepository.ts`; `adapters/email/httpEmailSender.ts` `send` |
-| FR-11 change role (minimal, for QA-03) | `userRoutes.ts` `PUT /api/users/:id/role` | `adminService.ts` `changeUserRole` | `userRepository.ts` `findUserById`, `updateUserRole` |
+| FR-09 open / close entry | `officeRoutes.ts` `PUT /api/office/entry` | `adminService.ts` `setEntryOpen` | `officeRepository.ts` `setEntryOpen` |
+| FR-09 pause / activate a counter | `officeRoutes.ts` `PATCH /api/counters/:id` | `adminService.ts` `setCounterActive` | `counterRepository.ts` `setCounterActive` |
+| FR-11 assign an employee to a counter | `officeRoutes.ts` `PATCH /api/counters/:id` | `adminService.ts` `assignEmployee` | `counterRepository.ts` `assignEmployee` |
+| FR-11 change role | `userRoutes.ts` `PUT /api/users/:id/role` | `adminService.ts` `changeUserRole` | `userRepository.ts` `findUserById`, `updateUserRole` |
+| Manager page overview | `officeRoutes.ts` `GET /api/office` | `adminService.ts` `getOfficeOverview` | `listCounters`, `listUsers`, `countWaitingTickets` |
 
 ## Domain rules (`api/src/domain/`, no I/O)
 
@@ -43,7 +47,7 @@ Every tactic is also tagged in the code; search for the tag (for example `[QA-02
 | Server-side sessions, expiry, role from DB | QA-03 | `adapters/postgres/sessionRepository.ts` | `findUserBySessionId` |
 | Ticket ownership → 404 | QA-03 | `application/queueService.ts` | `cancelTicket` |
 | Counter ownership → 403 | QA-03 | `application/counterService.ts` | `requireOwnCounter`, `requireTicketAtMyCounter` |
-| Manager-only role change (checked twice) | QA-03 | `application/adminService.ts` | `changeUserRole` |
+| Manager-only actions (checked in the route and again in the service) | QA-03 | `application/adminService.ts` | `assertManager` |
 | Denials logged without sensitive data | QA-03 | `http/authMiddleware.ts` `logDenial`; `http/errorHandler.ts` | `handleError` (`SERVICE_DENIAL_CODES`) |
 | Transactional outbox (alert in same transaction as CALLED) | QA-04 | `adapters/postgres/ticketRepository.ts` | `callNextWaitingTicket` (`INSERT INTO notification_outbox`) |
 | Separate worker process | QA-04 | `worker/startWorker.ts`, `docker-compose.yml` | `worker` service |
@@ -77,6 +81,7 @@ Every tactic is also tagged in the code; search for the tag (for example `[QA-02
 | Student page, polling every 3 s (ADR-008) | `student.html`, `app.js` | `initStudentPage`, `refreshMyTicket`, `joinQueue`, `cancelMyTicket` |
 | "Out of date" label when a poll fails | `app.js` | `markFresh` |
 | Employee page, one changing button | `employee.html`, `app.js` | `initEmployeePage`, `refreshCounter`, `runEmployeeAction` |
+| Manager page | `manager.html`, `app.js` | `initManagerPage`, `refreshOffice`, `runManagerAction` |
 
 ## Tests
 

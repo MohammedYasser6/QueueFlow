@@ -14,6 +14,7 @@ import { requireCsrfHeader } from './authMiddleware';
 import { handleError } from './errorHandler';
 import { registerAuthRoutes } from './routes/authRoutes';
 import { registerCounterRoutes } from './routes/counterRoutes';
+import { registerOfficeRoutes } from './routes/officeRoutes';
 import { registerTicketRoutes } from './routes/ticketRoutes';
 import { registerUserRoutes } from './routes/userRoutes';
 
@@ -63,6 +64,7 @@ export function buildServer(deps: ServerDependencies): FastifyInstance {
   registerTicketRoutes(server, { auth: deps.auth, queue: deps.queue });
   registerCounterRoutes(server, { auth: deps.auth, counters: deps.counters });
   registerUserRoutes(server, { auth: deps.auth, admin: deps.admin });
+  registerOfficeRoutes(server, { auth: deps.auth, admin: deps.admin });
 
   return server;
 }

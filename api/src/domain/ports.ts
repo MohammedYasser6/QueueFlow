@@ -39,6 +39,7 @@ export interface Counter {
 export interface UserRepository {
   findUserByUsername(username: string): Promise<UserWithPasswordHash | null>;
   findUserById(userId: number): Promise<User | null>;
+  listUsers(): Promise<User[]>;
   updateUserRole(userId: number, role: Role): Promise<User>;
 }
 
@@ -51,6 +52,7 @@ export interface SessionRepository {
 
 export interface OfficeRepository {
   getOfficeSettings(): Promise<OfficeState>;
+  setEntryOpen(entryOpen: boolean): Promise<OfficeState>;
 }
 
 export interface TicketRepository {
@@ -75,6 +77,11 @@ export interface TicketRepository {
 export interface CounterRepository {
   findCounterById(counterId: number): Promise<Counter | null>;
   findCounterForEmployee(employeeId: number): Promise<Counter | null>;
+  listCounters(): Promise<Counter[]>;
+  // Returns null if the counter does not exist.
+  setCounterActive(counterId: number, active: boolean): Promise<Counter | null>;
+  // Returns null if the employee already works at another counter (the database refused it).
+  assignEmployee(counterId: number, employeeId: number | null): Promise<Counter | null>;
 }
 
 export interface PasswordChecker {

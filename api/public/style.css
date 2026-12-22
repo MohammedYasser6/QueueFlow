@@ -87,3 +87,11 @@ button.link { background: none; color: var(--primary); padding: 4px; text-decora
 .message { color: var(--error); min-height: 1.4em; margin-top: 12px; }
 .updated { color: var(--muted); font-size: 0.85rem; }
 .stale { display: block; color: var(--error); font-weight: 600; }
+
+/* Manager page */
+h2 { font-size: 1.25rem; margin: 28px 0 4px; }
+select { width: 100%; padding: 12px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.user-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.user-row:last-child { border-bottom: none; }
+/* Stays visible while the manager is scrolled down to the counters or the people list. */
+#manager-message:not(:empty) { position: sticky; top: 8px; z-index: 1; padding: 12px; background: #fff; border: 1px solid var(--error); border-radius: 8px; }

@@ -37,6 +37,15 @@ export class PostgresUserRepository implements UserRepository {
     return row ? { id: row.id, username: row.username, email: row.email, role: row.role } : null;
   }
 
+  async listUsers(): Promise<User[]> {
+    const result = await this.pool.query(
+      `SELECT id, username, email, role
+         FROM users
+        ORDER BY id`,
+    );
+    return result.rows.map((row) => ({ id: row.id, username: row.username, email: row.email, role: row.role }));
+  }
+
   async updateUserRole(userId: number, role: Role): Promise<User> {
     const result = await this.pool.query(
       `UPDATE users
